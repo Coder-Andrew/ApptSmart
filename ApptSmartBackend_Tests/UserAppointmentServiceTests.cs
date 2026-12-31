@@ -1,4 +1,4 @@
-﻿using ApptSmartBackend.Models;
+using ApptSmartBackend.Models;
 using ApptSmartBackend.Models.AppModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
@@ -44,6 +44,15 @@ public class UserAppointmentServiceTests : TestDbHelper
         };
 
 
+        var company = new Company
+        {
+            OwnerId = userInfo[("John", "Doe")],
+            CreatedAt = DateTime.UtcNow,
+            CompanyName = "Test Company",
+            CompanySlug = "test-company"
+        };
+        foreach (var appointment in appts)
+            appointment.Company = company;
         context.Appointments.AddRange(appts);
 
         context.UserAppointments.AddRange(
@@ -80,13 +89,12 @@ public class UserAppointmentServiceTests : TestDbHelper
 
 
     [TestCaseSource(nameof(FutureUserAppointmentCases))]
-    public async Task GetFutureAppointmentsById_WithValidId_ReturnsUserAppointments(Guid userId, List<int> expectedAppointmentIds)
+    public void GetFutureAppointmentsById_WithValidId_ReturnsUserAppointments(Guid userId, List<int> expectedAppointmentIds)
     {
         // Arrange
         using AppDbContext context = CreateContext();
         var userRepo = new UserAppointmentRepository(context);
-        var apptRepo = new AppointmentRepository(context);
-        var appService = new AppointmentService(userRepo, apptRepo);
+        var appService = new UserAppointmentService(userRepo);
 
         // Act
         var futureAppointments = appService.GetFutureAppointments(userId);
@@ -101,13 +109,12 @@ public class UserAppointmentServiceTests : TestDbHelper
     }
 
     [TestCaseSource(nameof(PastUserAppointmentCases))]
-    public async Task GetPastAppointmentsById_WithValidId_ReturnsUserAppointments(Guid userId, List<int> expectedAppointmentIds)
+    public void GetPastAppointmentsById_WithValidId_ReturnsUserAppointments(Guid userId, List<int> expectedAppointmentIds)
     {
         // Arrange
         using AppDbContext context = CreateContext();
         var userRepo = new UserAppointmentRepository(context);
-        var apptRepo = new AppointmentRepository(context);
-        var appService = new AppointmentService(userRepo, apptRepo);
+        var appService = new UserAppointmentService(userRepo);
 
         // Act
         var futureAppointments = appService.GetPastAppointments(userId);
@@ -122,5 +129,5 @@ public class UserAppointmentServiceTests : TestDbHelper
     }
 
     //[TestCaseSource(nameof(AvailableAppointmentCases))]
-    //public async Task GetAvailableAppointments(Guid userId, List<int> expectedAppointmentIds)
+    //public void GetAvailableAppointments(Guid userId, List<int> expectedAppointmentIds)
 }
