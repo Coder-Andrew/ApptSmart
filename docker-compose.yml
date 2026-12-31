@@ -17,6 +17,7 @@ services:
       context: ./ApptSmartBackend
       dockerfile: Dockerfile
     environment:
+      - WAIT_FOR_SQL=yes
       - ConnectionStrings__AuthConnection=Server=my-database;Database=AptSmartAuth;User=sa;Password=${MSSQL_SA_PASSWORD?Set MSSQL_SA_PASSWORD in .env};MultipleActiveResultSets=true;TrustServerCertificate=True
       - ConnectionStrings__AppConnection=Server=my-database;Database=AptSmart;User=sa;Password=${MSSQL_SA_PASSWORD?Set MSSQL_SA_PASSWORD in .env};MultipleActiveResultSets=true;TrustServerCertificate=True
       - Cors__AllowedSites__0=http://ApptSmart-Frontend:5100
