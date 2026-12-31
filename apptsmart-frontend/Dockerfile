@@ -1,16 +1,18 @@
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build --no-lint
+ENV NEXT_PUBLIC_BASE_PATH=/app1 NEXT_TELEMETRY_DISABLED=1
+RUN npm run build --no-lint && npm prune --omit=dev --ignore-scripts
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 COPY --from=build /app ./
-EXPOSE 5100
+USER node
+EXPOSE 3000
 CMD ["npm", "start"]
