@@ -17,11 +17,11 @@ namespace ApptSmartBackend.Helpers
         public static string Slugify(string phrase)
         {
 
-            string str = phrase.ToLowerInvariant();
+            string str = phrase.Normalize(System.Text.NormalizationForm.FormD).ToLowerInvariant();
             str = Regex.Replace(str, @"[^a-z0-9\s-]", "");
             str = Regex.Replace(str, @"\s+", "-").Trim();
             str = Regex.Replace(str, @"-+", "-");
-            return str;
+            return str.Trim('-');
         }
     }
 }

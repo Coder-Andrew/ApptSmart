@@ -148,6 +148,27 @@ using (var scope = app.Services.CreateScope())
     // TODO: Move off into its own class/method
     string seedPw = builder.Configuration["SeedUserPassword"] ?? throw new KeyNotFoundException("Cannot find seed password");
     var services = scope.ServiceProvider;
+    // Explicit one-shot setup for empty demo databases. Never drop existing data.
+    if (Environment.GetEnvironmentVariable("INITIALIZE_DEMO_DB") == "yes")
+    {
+        await services.GetRequiredService<AuthDbContext>().Database.EnsureCreatedAsync();
+        await services.GetRequiredService<AppDbContext>().Database.EnsureCreatedAsync();
+        return;
+    }
+
+    // Docker restarts independent Compose projects concurrently on a host reboot.
+    // Wait for both databases, not just an open TCP port, before seeding.
+    if (Environment.GetEnvironmentVariable("WAIT_FOR_SQL") == "yes")
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var authDb = services.GetRequiredService<AuthDbContext>().Database;
+        var appDb = services.GetRequiredService<AppDbContext>().Database;
+        while (!await authDb.CanConnectAsync(timeout.Token) || !await appDb.CanConnectAsync(timeout.Token))
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3), timeout.Token);
+        }
+    }
+
     var userManager = services.GetRequiredService<UserManager<AuthUser>>();
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var appConext = services.GetRequiredService<AppDbContext>();

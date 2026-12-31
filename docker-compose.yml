@@ -1,5 +1,6 @@
 services:
   ApptSmart-Frontend:
+    restart: unless-stopped
     image: my-frontend:latest
     build:
       context: ./apptsmart-frontend
@@ -10,16 +11,18 @@ services:
     networks:
       - app_network
   ApptSmart-Backend:
+    restart: unless-stopped
     image: my-backend:latest
     build:
       context: ./ApptSmartBackend
       dockerfile: Dockerfile
     environment:
-      - ConnectionStrings__AuthConnection=Server=my-database;Database=ApptSmartAuth;User=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true;TrustServerCertificate=True
-      - ConnectionStrings__AppConnection=Server=my-database;Database=ApptSmart;User=sa;Password=${MSSQL_SA_PASSWORD};MultipleActiveResultSets=true;TrustServerCertificate=True
+      - WAIT_FOR_SQL=yes
+      - ConnectionStrings__AuthConnection=Server=my-database;Database=AptSmartAuth;User=sa;Password=${MSSQL_SA_PASSWORD?Set MSSQL_SA_PASSWORD in .env};MultipleActiveResultSets=true;TrustServerCertificate=True
+      - ConnectionStrings__AppConnection=Server=my-database;Database=AptSmart;User=sa;Password=${MSSQL_SA_PASSWORD?Set MSSQL_SA_PASSWORD in .env};MultipleActiveResultSets=true;TrustServerCertificate=True
       - Cors__AllowedSites__0=http://ApptSmart-Frontend:5100
-      - SeedUserPassword=${SEED_USER_PASSWORD}
-      - Jwt__Secret=${JWT_SECRET}
+      - SeedUserPassword=${SEED_USER_PASSWORD?Set SEED_USER_PASSWORD in .env}
+      - Jwt__Secret=${JWT_SECRET?Set JWT_SECRET in .env}
       - Jwt__ExpiryMinutes=15
     networks:
       - app_network
