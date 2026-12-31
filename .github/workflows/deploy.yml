@@ -1,27 +1,31 @@
 name: Deploy ApptSmart
-
 on:
   push:
     branches: [main]
-  pull_request: 
-    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency: apptsmart-production
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
     steps:
-      - name: Setup SSH Key
+      - name: Deploy reviewed main branch using the pinned host key
+        env:
+          HOST: ${{ secrets.SSH_HOST }}
+          LOGIN: ${{ secrets.SSH_USER }}
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST_KEY: ${{ secrets.SSH_HOST_ED25519 }}
         run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
-
-      
-      - name: SSH and run deploy script on server
-        run: |
-          ssh -i ~/.ssh/id_ed25519 ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'EOF'
-            cd ~/portfolio/scripts
-            ./update-apptsmart.sh
-          EOF
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "$KEY" >"$dir/key"
+          printf 'portfolio-production %s\n' "$HOST_KEY" >"$dir/hosts"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            -o HostKeyAlias=portfolio-production -o UserKnownHostsFile="$dir/hosts" \
+            -i "$dir/key" "$LOGIN@$HOST" 'cd ~/portfolio/scripts && ./update-apptsmart.sh'

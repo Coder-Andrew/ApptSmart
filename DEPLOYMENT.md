@@ -9,3 +9,7 @@ Use Docker Compose v2. The production layout uses the external network app_netwo
 5. Inspect `docker compose ps` and `docker compose logs --tail 80 ApptSmart-Backend` locally if a request fails. Confirm the SQL login and JWT settings without printing the environment. Restart after SQL becomes ready if seeding failed.
 
 For dependency work use Node 24, npm ci and npm audit in apptsmart-frontend. Check the PostCSS and minimatch overrides before removing them. Run dotnet build and dotnet list package --vulnerable --include-transitive in ApptSmartBackend. Rebuild images after changing the lockfile or .NET packages. Keep SQL credentials and demo seed accounts separate from real user data.
+
+## GitHub Actions
+
+Only main pushes or manual main dispatch deploy. Set SSH_HOST, SSH_USER and SSH_PRIVATE_KEY as repository secrets. Store the verified public Ed25519 host key (type and base64 fields only) as SSH_HOST_ED25519. Update the pin and SSH_HOST after migrating providers. Confirm the deploy login can run ~/portfolio/scripts/update-apptsmart.sh and that the server tracks main. Never use an unverified key scan in CI.
